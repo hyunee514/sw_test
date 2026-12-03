@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스위치 점검 시뮬레이터</title>
+<style>
+:root{--bg:#eef0f2;--ink:#1d2127;--sub:#5a626c;--card:#fff;--line:#d5d9de;--yel:#ffd000;--board:#e7cfa8;--box:#c5c9ce;--red:#e5352b;--grn:#1f8a4c;--ok:#1f8a4c;--bad:#c62b20;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181c;--ink:#eceff2;--sub:#a0a8b2;--card:#1f2429;--line:#333a42;--board:#8a7352;--box:#8e949b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15181c;--ink:#eceff2;--sub:#a0a8b2;--card:#1f2429;--line:#333a42;--board:#8a7352;--box:#8e949b;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+header{background:var(--yel);color:#1d2127;padding:18px 20px 14px;border-bottom:6px solid #1d2127;background-image:repeating-linear-gradient(135deg,#1d2127 0 14px,transparent 14px 28px);background-size:100% 6px;background-repeat:no-repeat;background-position:bottom}
+header h1{margin:0;font-size:clamp(22px,4vw,32px);font-weight:900;letter-spacing:-.02em}
+header p{margin:2px 0 0;font-size:14px;font-weight:500}
+main{max-width:1060px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+h2{font-size:16px;margin:0 0 10px;font-weight:700}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1}
+.tab{border:2px solid var(--ink);background:transparent;color:var(--ink);padding:8px 14px;border-radius:6px;font:inherit;font-weight:700;cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid #2f6fed;outline-offset:2px}
+.board{background:var(--board);border-radius:8px;padding:14px;display:grid;gap:14px;border:1px solid rgba(0,0,0,.2)}
+.strip{background:#1d2127;border-radius:6px;padding:8px 8px 6px;display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.term{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;padding:2px 0;cursor:pointer;color:#fff;font:inherit;min-width:0}
+.screw{width:min(34px,100%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f5e08a,#b4902a 60%,#7b611a);position:relative;border:2px solid transparent}
+.screw::after{content:"";position:absolute;left:18%;right:18%;top:calc(50% - 1.5px);height:3px;background:#5b4710;border-radius:2px}
+.term:not(.empty):hover .screw{border-color:#fff}
+.term.empty{cursor:default;opacity:.45}
+.term .lbl{font-size:clamp(10px,1.8vw,13px);font-weight:700;color:#1d2127;background:#f1f1f1;border-radius:3px;padding:0 3px;min-height:19px;white-space:nowrap}
+.term .pr{height:16px;display:flex;gap:2px}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #fff}
+.dot.r{background:var(--red)}.dot.k{background:#000}
+.boxes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{background:var(--box);border-radius:8px;padding:14px 10px 10px;display:flex;flex-direction:column;align-items:center;gap:12px;border:1px solid rgba(0,0,0,.25);box-shadow:inset 0 0 0 4px rgba(255,255,255,.12)}
+.cap{font-size:13px;font-weight:700;background:#f4f4f4;color:#1d2127;padding:1px 8px;border-radius:3px}
+.box.center{justify-content:center}
+.pb{width:74px;height:74px;border-radius:50%;border:6px solid #aab0b7;cursor:pointer;touch-action:none;user-select:none;transition:transform .08s,filter .08s;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.pb.red{background:radial-gradient(circle at 35% 30%,#ff7a70,var(--red))}
+.pb.grn{background:radial-gradient(circle at 35% 30%,#4fcf84,var(--grn))}
+.pb.on{transform:translateY(4px);box-shadow:0 0 0 rgba(0,0,0,.3);filter:brightness(.85)}
+.sel{position:relative;width:96px;height:96px}
+.sel .base{position:absolute;inset:0;border-radius:50%;background:#2a2e33;border:6px solid #aab0b7;cursor:pointer;padding:0}
+.lever{position:absolute;left:50%;top:50%;width:16px;height:64px;margin:-48px 0 0 -8px;background:linear-gradient(90deg,#000,#444,#000);border-radius:8px;transform-origin:50% 48px;transition:transform .2s;pointer-events:none}
+.sel .m,.sel .a{position:absolute;top:-8px;font-size:12px;font-weight:700;background:#f4f4f4;color:#1d2127;border-radius:3px;padding:0 5px}
+.sel .m{left:-14px}.sel .a{right:-14px}
+.hint{font-size:12px;color:#1d2127}
+.tester{display:flex;align-items:center;gap:14px;padding:12px;border-radius:8px;background:#23282e;color:#fff}
+.led{width:44px;height:44px;border-radius:50%;background:#3a3f45;border:3px solid #6b727a;flex:none;transition:.1s}
+.tester.ring .led{background:#ffd000;box-shadow:0 0 22px #ffd000;border-color:#fff}
+.tester b{font-size:20px}
+.tester small{display:block;color:#b8bfc7;font-size:12px}
+.tester.ring b{animation:b .25s steps(2) infinite}
+@keyframes b{50%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.tester.ring b{animation:none}.lever{transition:none}}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:6px;font:inherit;font-size:13px;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+li{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+li .ck{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:900}
+li.done{opacity:.6}li.done .ck{background:var(--ok);border-color:var(--ok);color:#fff}
+li.cur{border:2px solid var(--yel);background:rgba(255,208,0,.14)}
+.expect{font-size:12px;color:var(--sub);display:block}
+.note{margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(255,208,0,.2);font-size:13px;border-left:5px solid var(--yel)}
+.note.bad{background:rgba(198,43,32,.14);border-left-color:var(--bad)}
+.note.good{background:rgba(31,138,76,.16);border-left-color:var(--ok)}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{border:1px solid var(--line);padding:5px 8px;text-align:center}
+.tbl th{background:rgba(128,128,128,.12)}
+.wide{grid-column:1/-1}
+</style>
+</head>
+<body>
+<header>
+<h1>스위치 점검 시뮬레이터</h1>
+<p>벨테스터기로 셀렉트 스위치와 PB0, PB1을 점검하는 순서를 직접 따라 해 보세요.</p>
+</header>
+<main>
+<div class="tabs" role="group" aria-label="점검 종류">
+<button class="tab" data-mode="sel" aria-pressed="true">셀렉트 스위치 점검</button>
+<button class="tab" data-mode="pb" aria-pressed="false">PB0, PB1 점검</button>
+<button class="tab" data-mode="pb2" aria-pressed="false">PB0–PB1 동시 누름</button>
+<button class="tab" data-mode="free" aria-pressed="false">자유 실습</button>
+</div>
+
+<section class="card" aria-label="실습판">
+<h2>실습판</h2>
+<div class="board">
+<div>
+<div class="strip" id="strip"></div>
+</div>
+<div class="boxes">
+<div class="box">
+<button class="pb red" id="pb0" aria-label="PB0 빨강 누름 버튼"></button>
+<span class="cap">PB0 (빨)</span>
+<button class="pb grn" id="pb1" aria-label="PB1 초록 누름 버튼"></button>
+<span class="cap">PB1 (녹)</span>
+<span class="hint">누르고 있는 동안 동작</span>
+</div>
+<div class="box center">
+<div class="sel"><span class="m">M</span><span class="a">A</span>
+<button class="base" id="sel" aria-label="셀렉트 스위치, 눌러서 M과 A 전환"></button>
+<div class="lever" id="lever"></div></div>
+<span class="cap">셀렉트 스위치</span>
+<span class="hint" id="lvtxt">레버: M</span>
+<span class="hint">클릭하면 M/A 전환</span>
+</div>
+</div>
+<div class="tester" id="tester" role="status" aria-live="polite">
+<div class="led"></div>
+<div><b id="tsound">소리 X</b>
+<small id="tprobe">단자를 2개 눌러 프로브를 연결하세요</small></div>
+</div>
+</div>
+<div class="row">
+<button class="btn" id="clr">프로브 빼기</button>
+<button class="btn" id="snd" aria-pressed="true">소리 켜짐</button>
+<button class="btn" id="lk" aria-pressed="false">누름 고정 모드 끄짐</button>
+<button class="btn" id="swp" aria-pressed="false">배선 오류 만들기 (M, A 바뀜)</button>
+</div>
+<p class="hint" style="color:var(--sub);margin:8px 0 0">단자를 누르면 빨간 프로브, 검은 프로브 순서로 꽂힙니다. 꽂힌 단자를 다시 누르면 빠집니다.</p>
+</section>
+
+<section class="card" aria-label="점검 순서">
+<h2 id="gt">점검 순서</h2>
+<ol id="steps"></ol>
+<div class="note" id="msg"></div>
+</section>
+
+<section class="card wide">
+<h2>정상일 때 소리 표</h2>
+<table class="tbl">
+<tr><th>측정 단자</th><th>조작</th><th>소리</th></tr>
+<tr><td rowspan="2">SS – M</td><td>레버 M</td><td>O</td></tr><tr><td>레버 A</td><td>X</td></tr>
+<tr><td rowspan="2">SS – A</td><td>레버 A</td><td>O</td></tr><tr><td>레버 M</td><td>X</td></tr>
+<tr><td rowspan="2">PB0 – 공통 (NC, B접점)</td><td>누르지 않음</td><td>O</td></tr><tr><td>누름</td><td>X</td></tr>
+<tr><td rowspan="2">PB1 – 공통 (NO, A접점)</td><td>누르지 않음</td><td>X</td></tr><tr><td>누름</td><td>O</td></tr>
+<tr><td rowspan="3">PB0 – PB1</td><td>PB1만 누름</td><td>O</td></tr><tr><td>PB1, PB0 같이 누름</td><td>X</td></tr><tr><td>아무것도 안 누름 / PB0만 누름</td><td>X</td></tr>
+</table>
+</section>
+</main>
+<script>
+(function(){
+var T=[["SS","SS"],["A","A"],["M","M"],[null,""],[null,""],[null,""],["PB0","PB0"],["C","공통"],["PB1","PB1"],[null,""]];
+var S={mode:"sel",p:[null,null],lever:"M",b0:false,b1:false,swap:false,snd:true,step:0};
+var NAME={C:"공통"};var nm=function(x){return NAME[x]||x};
+var $=function(i){return document.getElementById(i)};
+var strip=$("strip");
+T.forEach(function(t){
+var b=document.createElement("button");b.className="term"+(t[0]?"":" empty");
+b.innerHTML='<span class="pr"></span><span class="screw"></span><span class="lbl">'+t[1]+'</span>';
+if(t[0]){b.setAttribute("aria-label",t[1]+" 단자");b.onclick=function(){tap(t[0])}}else b.disabled=true;
+b.dataset.id=t[0]||"";strip.appendChild(b)});
+function tap(id){var i=S.p.indexOf(id);
+if(i>=0)S.p[i]=null;else if(!S.p[0])S.p[0]=id;else if(!S.p[1])S.p[1]=id;else S.p=[S.p[1],id];
+upd()}
+function ring(){var a=S.p[0],b=S.p[1];if(!a||!b)return false;
+var k=[a,b].sort().join("-"),e=S.lever;if(S.swap)e=e==="M"?"A":"M";
+if(k==="M-SS")return e==="M";if(k==="A-SS")return e==="A";
+if(k==="PB0-PB1")return !S.b0&&S.b1;if(k==="C-PB0")return !S.b0;if(k==="C-PB1")return S.b1;return false}
+function is(a,b){var k=[S.p[0],S.p[1]].sort().join("-");return k===[a,b].sort().join("-")}
+var G={sel:{t:"셀렉트 스위치 점검",s:[
+["벨테스터기를 SS–M에 고정","SS와 M 단자를 차례로 누르세요",function(){return is("SS","M")}],
+["스위치 레버를 M에 놓기","소리 O",function(){return is("SS","M")&&S.lever==="M"&&ring()}],
+["스위치 레버를 A로 돌리기","소리 X",function(){return is("SS","M")&&S.lever==="A"&&!ring()}],
+["벨테스터기를 SS–A에 고정","프로브를 SS와 A로 옮기세요",function(){return is("SS","A")}],
+["스위치 레버를 A에 놓기","소리 O",function(){return is("SS","A")&&S.lever==="A"&&ring()}],
+["스위치 레버를 M으로 돌리기","소리 X",function(){return is("SS","A")&&S.lever==="M"&&!ring()}]]},
+pb:{t:"PB0, PB1 점검",s:[
+["벨테스터기를 PB0–공통에 고정","PB0와 공통 단자를 누르세요",function(){return is("PB0","C")}],
+["PB0를 누르지 않은 상태 확인","소리 O (NC, B접점)",function(){return is("PB0","C")&&!S.b0&&ring()}],
+["PB0를 누르기","소리 X",function(){return is("PB0","C")&&S.b0&&!ring()}],
+["벨테스터기를 PB1–공통에 고정","프로브를 PB1과 공통으로 옮기세요",function(){return is("PB1","C")}],
+["PB1을 누르지 않은 상태 확인","소리 X (NO, A접점)",function(){return is("PB1","C")&&!S.b1&&!ring()}],
+["PB1을 누르기","소리 O",function(){return is("PB1","C")&&S.b1&&ring()}]]},
+pb2:{t:"PB0–PB1 동시 누름 점검",s:[
+["벨테스터기를 PB0–PB1에 고정","PB0와 PB1 단자를 누르세요 (공통은 쓰지 않습니다)",function(){return is("PB0","PB1")}],
+["아무것도 누르지 않기","소리 X (PB1이 열려 있음)",function(){return is("PB0","PB1")&&!S.b0&&!S.b1&&!ring()}],
+["PB1만 누르기","소리 O (PB0 NC 닫힘 + PB1 NO 닫힘)",function(){return is("PB0","PB1")&&!S.b0&&S.b1&&ring()}],
+["PB1을 누른 채 PB0도 함께 누르기","소리 꺼짐 (PB0 NC가 열림). 마우스는 누름 고정 모드를 켜세요",function(){return is("PB0","PB1")&&S.b0&&S.b1&&!ring()}]]},
+free:{t:"자유 실습",s:[]}};
+var snd=null,osc=null,gain=null,was=false;
+function beep(on){if(on===was)return;was=on;
+try{if(!snd){var C=window.AudioContext||window.webkitAudioContext;snd=new C()}
+if(on&&S.snd){osc=snd.createOscillator();gain=snd.createGain();osc.type="square";osc.frequency.value=2200;gain.gain.value=.04;osc.connect(gain);gain.connect(snd.destination);osc.start()}
+else if(osc){osc.stop();osc=null}}catch(e){}}
+function upd(){
+var r=ring(),tester=$("tester");tester.classList.toggle("ring",r);
+$("tsound").textContent=r?"삐— 소리 O":"소리 X";
+var a=S.p[0],b=S.p[1];
+$("tprobe").textContent=(a?"빨강 "+nm(a):"빨강 없음")+" / "+(b?"검정 "+nm(b):"검정 없음");
+beep(r&&S.snd);
+document.querySelectorAll(".term").forEach(function(el){var id=el.dataset.id,h="";
+if(id&&id===a)h+='<i class="dot r"></i>';if(id&&id===b)h+='<i class="dot k"></i>';
+el.firstChild.innerHTML=h});
+$("lever").style.transform="rotate("+(S.lever==="M"?-38:38)+"deg)";
+$("lvtxt").textContent="레버: "+S.lever;
+$("pb0").classList.toggle("on",S.b0);$("pb1").classList.toggle("on",S.b1);
+render()}
+function render(){var g=G[S.mode];$("gt").textContent=g.t;
+var o=$("steps");o.innerHTML="";
+g.s.forEach(function(s,i){var li=document.createElement("li");
+li.className=i<S.step?"done":i===S.step?"cur":"";
+li.innerHTML='<span class="ck">'+(i<S.step?"✓":"")+'</span><span>'+s[0]+'<span class="expect">'+(i===S.step||i<S.step?s[1]:"")+'</span></span>';
+o.appendChild(li)});
+var m=$("msg"),t="",c="note";
+if(S.mode==="free"){t="자유롭게 단자를 꽂고 스위치를 조작해 보세요. 어떤 두 단자가 연결되는지 소리로 확인할 수 있습니다."}
+else if(S.step>=g.s.length){c="note good";t="점검 완료! 모든 항목이 정상입니다. 실습 전에는 매번 이 점검을 하세요."}
+else if(S.swap&&S.mode==="sel"&&(is("SS","M")||is("SS","A"))){c="note bad";t="소리가 반대로 납니다. 단자에서 M과 A 배선을 서로 바꿔 끼우세요. (오른쪽 아래 버튼으로 배선 오류를 끌 수 있습니다)"}
+else{t="다음: "+g.s[S.step][0]+" ("+g.s[S.step][1]+")"}
+m.className=c;m.textContent=t}
+setInterval(function(){var g=G[S.mode];
+if(S.step<g.s.length&&g.s[S.step][2]()){S.step++;render()}},450);
+document.querySelectorAll(".tab").forEach(function(b){b.onclick=function(){
+document.querySelectorAll(".tab").forEach(function(x){x.setAttribute("aria-pressed",x===b)});
+S.mode=b.dataset.mode;S.step=0;upd()}});
+$("sel").onclick=function(){S.lever=S.lever==="M"?"A":"M";upd()};
+function hold(id,k){var el=$(id);
+var dn=function(e){e.preventDefault();if(e.repeat)return;if(S.lock)S[k]=!S[k];else S[k]=true;upd()},up=function(){if(!S.lock&&S[k]){S[k]=false;upd()}};
+el.addEventListener("pointerdown",dn);["pointerup","pointerleave","pointercancel"].forEach(function(n){el.addEventListener(n,up)});
+el.addEventListener("keydown",function(e){if(e.key===" "||e.key==="Enter"){dn(e)}});
+el.addEventListener("keyup",up)}
+hold("pb0","b0");hold("pb1","b1");
+$("lk").onclick=function(){S.lock=!S.lock;this.setAttribute("aria-pressed",S.lock);this.textContent=S.lock?"누름 고정 모드 켜짐 (클릭으로 누름/해제)":"누름 고정 모드 꺼짐";if(!S.lock){S.b0=false;S.b1=false}upd()};
+$("clr").onclick=function(){S.p=[null,null];upd()};
+$("snd").onclick=function(){S.snd=!S.snd;this.setAttribute("aria-pressed",S.snd);this.textContent=S.snd?"소리 켜짐":"소리 꺼짐";was=!was;upd()};
+$("swp").onclick=function(){S.swap=!S.swap;this.setAttribute("aria-pressed",S.swap);
+this.textContent=S.swap?"배선 오류 끄기":"배선 오류 만들기 (M, A 바뀜)";S.step=0;upd()};
+upd();
+})();
+</script>
+</body>
+</html>
